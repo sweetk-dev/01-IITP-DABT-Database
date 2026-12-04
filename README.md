@@ -1,7 +1,7 @@
 # 01-IITP-DABT-Database
 1.장애인 통합 데이터베이스
 
-![version](https://img.shields.io/badge/version-v1.19.0-blue)
+![version](https://img.shields.io/badge/version-v1.20.0-blue)
 
 장애인 자립 생활 지원 플랫폼 데이터베이스(`iitp_db`)의 **스키마 정의·초기화·데이터 교정 마이그레이션 스크립트** 저장소.
 
@@ -40,6 +40,7 @@ CSV 기반 이미지 다운로더(`downloader.py`)와 실패 로그 분석 유�
 | `odcloud_dis_collect_v1170.sql` | **장애인 공공 파일데이터 22종 정기 수집 표** (v1.17.0) — 공공데이터포털 파일데이터(자동 변환 OpenAPI)로 08 수집 작업 `ODCLOUD_DIS` 가 매월 최신 판을 적재하는 표 16개. 고용 기록·실적 11종(`emp_dis_employment_info` 취업 정보·`emp_dis_supported_emp` 중증장애인 지원고용·`emp_dis_work_support_cost` 근로지원비용·`emp_dis_placement_subsidy` 취업알선지원금·`emp_dis_vehicle_support` 차량지원결정·`emp_dis_loan_support` 사업주 융자·`emp_dis_levy_report` 부담금 신고 사업체·`emp_dis_incentive_company` 장려금 지원 사업체·`emp_dis_noncompliance_list` 고용의무 불이행 명단공표·`emp_dis_counselor_obligation` 직업생활상담원 선임의무사업체·`emp_dis_job_program_edu` 일자리사업 참여자 교육), 시도별 복지 통계 3종(`stats_dis_alone_service_sido`·`stats_dis_allowance_sido`·`stats_dis_pension_sido`), BF 인증 시설(`poi_bf_certification`), 지원기관 목록 7종을 종류(`org_type`)로 나눈 `poi_dis_support_org`(근로지원인 양성교육기관·인식개선 교육 강사지원 수행기관·인식개선 지정 교육기관·장애인일자리사업 수행기관·중증장애인직업재활 수행기관·고용복지플러스센터·장애인평생교육기관, 원천별 고유 칸은 `detail` JSON). 공통 코드·외부 API 정보 `ODCLOUD_DIS`(인증키는 `ODCLOUD_EMP` 행 값 복사)와 데이터셋별 판 추적 행 22개 (지원기관 목록은 `stat_tbl_id` = `poi_dis_support_org:<종류>`). 공개 데이터 요약표 행은 넣지 않는다(06 플랫폼·OPEN API 노출은 별도). 재실행 안전 |
 | `calltaxi_std_collect_v1180.sql` | **교통약자이동지원센터(장애인콜택시) 표준데이터 정기 수집 등록** (v1.18.0) — 08 수집 작업 `STD_CALLTAXI` 가 공공데이터포털 표준데이터 「전국교통약자이동지원센터정보표준데이터」(15028207)를 매월 받아 `poi_emergency_support`(`calltaxi`)에 동기화하도록 공통 코드·외부 API 정보 `STD_CALLTAXI` 등록(인증키는 `ODCLOUD_EMP` 등 같은 포털 키 행 값 복사). 표 변경 없음. 재실행 안전 |
 | `kosis_dt_symbol_v1190.sql` | **통계 수치 칸 원천 기호 보존** (v1.19.0) — 숫자형 `dt` 를 가진 `stats_*` 통합 테이블 전부(운영 기준 48개)에 `dt_symbol varchar(10)`(원천 수치가 숫자가 아닐 때의 원래 표기, 예: `'-'`)을 추가하고 `dt` NOT NULL 을 푼다. CHECK `ck_<테이블>_dt_value` — `dt` 와 `dt_symbol` 중 정확히 하나만 값이 있다(숫자 행: `dt`=숫자·`dt_symbol`=NULL / 기호 행: `dt`=NULL·`dt_symbol`=원래 표기). 지금까지 '-'·빈 값이 0 으로 들어가 "0%" 와 "해당 없음" 이 섞이던 것을 구분하기 위한 칸이다. 데이터는 바꾸지 않는다 — 08 v1.26.0 적재기 반영 뒤 KOSIS 배치를 한 번 돌리면 원본에서 다시 옮겨진다. 문자형 `dt` 인 `stats_dis_hlth_disease_cost_sub`(다빈도 상병 순위 — 값이 질병코드·질병명)는 대상이 아니다. 08 v1.26.0 보다 먼저 적용한다. 재실행 안전 |
+| `analysis_ml_v1200.sql` | **데이터 분석 모델 결과 테이블** (v1.20.0) — 08 분석 배치(`ANA_ML`)가 적재하는 표 4개와 뷰 1개. `ana_model_run`(모델 실행 1회 = 1행 — 모델·버전·원천 판·건수·평가지표 jsonb·상태), `ana_dropout_factor`(중증장애인 지원고용 훈련 탈락 요인 — 이진 로지스틱 회귀 오즈비·95% 구간·유의확률, 요인·범주 1개 = 1행), `ana_job_group_dist`(취업 직종군 8개 군의 관측·예측 비율 — 다항 로지스틱 회귀, 장애유형·정도별 `BY_DIS` / 조건 고정 연령대별 `BY_AGE`), `ana_anomaly_alert`(KOSIS 통계 이상 의심 값과 검토 상태 `NEW`·`ERROR`·`NORMAL`·`EXCLUDE` — 같은 값이 다음 실행에 다시 잡히면 검토 상태를 이어 받는다), `v_ana_model_latest`(모델별 최근 성공 실행). 결과 표는 실행 행을 참조하며 함께 지워진다. 개인별 예측값은 저장하지 않는다. basic init 에 같은 정의가 있다. 재실행 안전 |
 
 ### 스크립트 적용 순서
 
@@ -82,6 +83,7 @@ CSV 기반 이미지 다운로더(`downloader.py`)와 실패 로그 분석 유�
 | 15 | `odcloud_dis_collect_v1170.sql` | 표·인덱스는 이미 있음. 공통 코드·외부 API 정보 `ODCLOUD_DIS`·판 추적 행 22개 등록(인증키는 `ODCLOUD_EMP` 등 같은 포털 키 행이 없으면 비어 있음 — 운영자가 채움) |
 | 16 | `calltaxi_std_collect_v1180.sql` | 공통 코드·외부 API 정보 `STD_CALLTAXI` 등록(인증키는 같은 포털 키 행이 없으면 비어 있음 — 운영자가 채움) |
 | 17 | `kosis_dt_symbol_v1190.sql` | 칸·NULL 허용은 이미 있음(init 반영). CHECK 제약과 `dt`·`dt_symbol` 설명을 넣는다 |
+| 18 | `analysis_ml_v1200.sql` | 표·뷰가 이미 있어 변화 없음 |
 
 init 스크립트는 최신 버전의 테이블 정의를 담고 있으므로, 새 DB 에서 마이그레이션이 하는 일은 공통 코드(`ext_sys_code`) 등록과 일부 제약·설명(17번) 추가뿐이다. 8번(초기 데이터)은 `ext_sys_code` 그룹을 지우고 다시 넣으므로 **마이그레이션은 반드시 8번 뒤에** 적용한다(먼저 적용하면 마이그레이션이 등록한 코드가 지워진다).
 
